@@ -1,0 +1,2166 @@
+file: package.json
+code:
+{
+  "name": "RelationMemory",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "lint": "eslint .",
+    "start": "react-native start",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@react-navigation/native": "^7.1.25",
+    "@react-navigation/native-stack": "^7.8.6",
+    "react": "19.2.0",
+    "react-native": "0.83.0",
+    "react-native-gesture-handler": "^2.29.1",
+    "react-native-safe-area-context": "^5.5.2",
+    "react-native-screens": "^4.19.0",
+    "react-native-sqlite-storage": "^6.0.1",
+    "react-native-vector-icons": "^10.3.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "20.0.0",
+    "@react-native-community/cli-platform-android": "20.0.0",
+    "@react-native-community/cli-platform-ios": "20.0.0",
+    "@react-native/babel-preset": "0.83.0",
+    "@react-native/eslint-config": "0.83.0",
+    "@react-native/metro-config": "0.83.0",
+    "@react-native/typescript-config": "0.83.0",
+    "@types/jest": "^29.5.13",
+    "@types/react": "^19.2.0",
+    "@types/react-native-vector-icons": "^6.4.18",
+    "@types/react-test-renderer": "^19.1.0",
+    "eslint": "^8.19.0",
+    "jest": "^29.6.3",
+    "prettier": "2.8.8",
+    "react-test-renderer": "19.2.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
+
+file: tsconfig.json
+code:
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "types": ["jest"],
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["**/node_modules", "**/Pods"]
+}
+
+file: react-native.config.js
+code:
+module.exports = {
+  assets: ['./node_modules/react-native-vector-icons/Fonts'],
+};
+
+file: index.js
+code:
+/**
+ * @format
+ */
+
+import { AppRegistry } from 'react-native';
+import App from './App';
+import { name as appName } from './app.json';
+
+AppRegistry.registerComponent(appName, () => App);
+
+file: babel.config.js
+code:
+module.exports = {
+  presets: ['module:@react-native/babel-preset'],
+};
+
+file: App.tsx
+code:
+import React, { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeProvider } from './src/theme/ThemeContext';
+import AppNavigator from './src/navigation/AppNavigator';
+import { initDatabase } from './src/db/schema';
+
+const App = () => {
+  useEffect(() => {
+    initDatabase().catch(console.error);
+  }, []);
+
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppNavigator />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+};
+
+export default App;
+
+file: app.json
+code:
+{
+  "name": "RelationMemory",
+  "displayName": "RelationMemory"
+}
+
+file: src/components/fab/FloatingActionButton.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  wrapper: {
+    position: 'absolute',
+    right: 20,
+    bottom: 28,
+  },
+  button: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 6, // Android shadow
+  },
+});
+
+file: src/components/fab/FloatingActionButton.tsx
+code:
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { useTheme } from '../../theme/ThemeContext';
+import { styles } from './FloatingActionButton.styles';
+
+interface FloatingActionButtonProps {
+  onPress: () => void;
+  icon?: string;
+  iconSize?: number;
+}
+
+const FloatingActionButton = ({
+  onPress,
+  icon = 'add',
+  iconSize = 28,
+}: FloatingActionButtonProps) => {
+  const { theme } = useTheme();
+
+  return (
+    <View pointerEvents="box-none" style={styles.wrapper}>
+      <Pressable
+        onPress={onPress}
+        style={[
+          styles.button,
+          { backgroundColor: theme.colors.accent },
+        ]}
+        android_ripple={{ color: 'rgba(255,255,255,0.2)', radius: 28 }}
+      >
+        <MaterialIcons
+          name={icon}
+          size={iconSize}
+          color="#fff"
+        />
+      </Pressable>
+    </View>
+  );
+};
+
+export default FloatingActionButton;
+
+file: src/components/header/AppHeader.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+
+  leftGroup: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12, // intentional tight spacing
+  },
+
+  title: {
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: 0.2,
+  },
+
+  rightGroup: {
+    minWidth: 48,
+    flexDirection: 'row', // ✅ KEY FIX
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 12,
+  },
+});
+
+file: src/components/header/AppHeader.tsx
+code:
+import React from 'react';
+import { View, Text } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
+import { styles } from './AppHeader.styles';
+
+interface AppHeaderProps {
+  title: string;
+  left?: React.ReactNode;
+  right?: React.ReactNode;
+}
+
+const AppHeader = ({ title, left, right }: AppHeaderProps) => {
+  const { theme } = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.colors.surface,
+          borderBottomColor: theme.colors.border,
+        },
+      ]}
+    >
+      <View style={styles.leftGroup}>
+        {left}
+        <Text
+          style={[
+            styles.title,
+            { color: theme.colors.primaryText },
+          ]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+      </View>
+
+      <View style={styles.rightGroup}>
+        {right}
+      </View>
+    </View>
+  );
+};
+
+export default AppHeader;
+
+file: src/components/header/BackButton.tsx
+code:
+import React from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '../../theme/ThemeContext';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+
+const BackButton = () => {
+  const navigation = useNavigation();
+  const { theme } = useTheme();
+
+  return (
+    <Pressable
+      onPress={() => navigation.goBack()}
+      hitSlop={12}
+      style={styles.container}
+    >
+      <MaterialIcons
+        name="arrow-back"
+        size={24}
+        color={theme.colors.primaryText}
+      />
+    </Pressable>
+  );
+};
+
+export default BackButton;
+
+const styles = StyleSheet.create({
+  container: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});
+
+file: src/components/InteractionItem/InteractionItem.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: {
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  content: {
+    marginBottom: 6,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+});
+
+file: src/components/InteractionItem/InteractionItem.tsx
+code:
+import React from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
+import { styles } from './InteractionItem.styles';
+import { Interaction } from '../../models/Interaction';
+
+type InteractionItemProps = {
+  interaction: Interaction;
+  onPress: (id: string) => void;
+};
+
+const getDaysAgo = (date: Date) => {
+  const diffMs = Date.now() - date.getTime();
+  return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+};
+
+const InteractionItem: React.FC<InteractionItemProps> = ({
+  interaction,
+  onPress,
+}) => {
+  const { theme } = useTheme();
+
+  const interactionDate = new Date(interaction.createdAt);
+  const createdAt = new Date(interaction.createdAt);
+
+  const interactedDaysAgo = getDaysAgo(interactionDate);
+  const addedDaysAgo = getDaysAgo(createdAt);
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onPress(interaction.id)}
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
+          padding: theme.spacing.md,
+          marginBottom: theme.spacing.sm,
+        },
+      ]}
+    >
+      <Text
+        style={[
+          theme.typography.body,
+          styles.content,
+          { color: theme.colors.primaryText },
+        ]}
+        numberOfLines={3}
+      >
+        {interaction.note}
+      </Text>
+
+      <View style={styles.metaRow}>
+        <Text
+          style={[
+            theme.typography.caption,
+            { color: theme.colors.secondaryText },
+          ]}
+        >
+          Interacted {interactedDaysAgo} day{interactedDaysAgo !== 1 ? 's' : ''} ago
+        </Text>
+
+        <Text
+          style={[
+            theme.typography.caption,
+            {
+              color: theme.colors.secondaryText,
+              marginLeft: theme.spacing.sm,
+            },
+          ]}
+        >
+          · Added {addedDaysAgo} day{addedDaysAgo !== 1 ? 's' : ''} ago
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+};
+
+export default InteractionItem;
+
+file: src/components/PersonCard/PersonCard.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  content: {
+    flex: 1,
+  },
+  nickname: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  name: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  meta: {
+    fontSize: 12,
+    marginTop: 6,
+  },
+  addButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 12,
+  },
+});
+
+file: src/components/PersonCard/PersonCard.tsx
+code:
+import React from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
+import { styles } from './PersonCard.styles';
+import { Person } from '../../models/Person';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+
+type PersonCardProps = {
+  person: Person;
+  onPress: () => void;
+  onAddInteraction: () => void;
+};
+
+const PersonCard: React.FC<PersonCardProps> = ({
+  person,
+  onPress,
+  onAddInteraction,
+}) => {
+  const { theme } = useTheme();
+
+  const formatLastInteraction = (timestamp?: number) => {
+    if (!timestamp) return 'No interactions yet';
+
+    const diffMs = Date.now() - timestamp;
+    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (days === 0) return 'Interacted today';
+    if (days === 1) return 'Interacted yesterday';
+
+    return `Interacted ${days} days ago`;
+  };
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.colors.surface,
+        },
+      ]}
+    >
+      <View style={styles.content}>
+        <Text
+          style={[
+            styles.nickname,
+            { color: theme.colors.primaryText },
+          ]}
+        >
+          {person.nickname}
+        </Text>
+
+        {person.name ? (
+          <Text
+            style={[
+              styles.name,
+              { color: theme.colors.secondaryText },
+            ]}
+          >
+            {person.name}
+          </Text>
+        ) : null}
+
+        <Text
+          style={[
+            styles.meta,
+            { color: theme.colors.secondaryText },
+          ]}
+        >
+          {formatLastInteraction(person.lastInteractionAt)}
+        </Text>
+      </View>
+
+      {/* Add Interaction Button */}
+      <Pressable
+        onPress={onAddInteraction}
+        hitSlop={12}
+        style={[
+          styles.addButton,
+          { borderColor: theme.colors.border },
+        ]}
+      >
+        <MaterialIcons
+          name="edit-note"
+          size={22}
+          color={theme.colors.accent}
+        />
+      </Pressable>
+    </Pressable>
+  );
+};
+
+export default PersonCard;
+
+file: src/components/BottomSheet.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  backdropPressable: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingTop: 8,
+    overflow: 'hidden',
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+});
+
+file: src/components/BottomSheet.tsx
+code:
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  View,
+  Dimensions,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
+import { styles } from './BottomSheet.styles';
+
+const SCREEN_HEIGHT = Dimensions.get('window').height;
+
+interface BottomSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  height?: number | 'content';
+  children: React.ReactNode;
+}
+
+export const BottomSheet: React.FC<BottomSheetProps> = ({
+  visible,
+  onClose,
+  height = 260,
+  children,
+}) => {
+  const theme = useTheme();
+
+  const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+
+  const [contentHeight, setContentHeight] = useState<number>(0);
+
+  const resolvedHeight =
+    height === 'content'
+      ? Math.min(contentHeight, SCREEN_HEIGHT * 0.9)
+      : height;
+
+  useEffect(() => {
+    const toValue = visible ? 0 : resolvedHeight || SCREEN_HEIGHT;
+
+    Animated.parallel([
+      Animated.timing(translateY, {
+        toValue,
+        duration: visible ? 260 : 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropOpacity, {
+        toValue: visible ? 1 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+  }, [visible, resolvedHeight, translateY, backdropOpacity]);
+
+  return (
+    <Modal
+      transparent
+      visible={visible}
+      animationType="none"
+      onRequestClose={onClose}
+    >
+      {/* Backdrop */}
+      <Pressable style={styles.backdropPressable} onPress={onClose}>
+        <Animated.View
+          style={[
+            styles.backdrop,
+            {
+              opacity: backdropOpacity,
+            },
+          ]}
+        />
+      </Pressable>
+
+      {/* Sheet */}
+      <Animated.View
+        style={[
+          styles.sheet,
+          {
+            backgroundColor: theme.theme.colors.surface,
+            height: height === 'content' ? undefined : resolvedHeight,
+            transform: [{ translateY }],
+          },
+        ]}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          {/* Handle */}
+          <View
+            style={[
+              styles.handle,
+              { backgroundColor: theme.theme.colors.border },
+            ]}
+          />
+
+          <View
+            onLayout={(e) => {
+              if (height === 'content') {
+                setContentHeight(e.nativeEvent.layout.height);
+              }
+            }}
+          >
+            {children}
+          </View>
+        </KeyboardAvoidingView>
+      </Animated.View>
+    </Modal>
+  );
+};
+
+file: src/components/IntensitySheet.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  content: {
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  option: {
+    paddingVertical: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  optionActive: {
+    backgroundColor: '#4F46E5', // will be overridden by theme via composition if needed
+  },
+  optionTextActive: {
+    color: '#FFFFFF',
+  },
+});
+
+file: src/components/IntensitySheet.tsx
+code:
+import React from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { BottomSheet } from './BottomSheet';
+import { useTheme } from '../theme/ThemeContext';
+import { styles } from './IntensitySheet.styles';
+
+type Intensity = 'low' | 'medium' | 'high';
+
+interface Props {
+  visible: boolean;
+  value: Intensity;
+  onSelect: (v: Intensity) => void;
+  onClose: () => void;
+}
+
+export const IntensitySheet: React.FC<Props> = ({
+  visible,
+  value,
+  onSelect,
+  onClose,
+}) => {
+  const theme = useTheme();
+
+  const getOptionStyle = (active: boolean) => [
+    styles.option,
+    active && styles.optionActive,
+    { borderColor: theme.theme.colors.border },
+  ];
+
+  const getTextStyle = (active: boolean) => [
+    theme.theme.typography.body,
+    active && styles.optionTextActive,
+  ];
+
+  const renderOption = (label: Intensity) => {
+    const active = value === label;
+    return (
+      <Pressable
+        key={label}
+        onPress={() => {
+          onSelect(label);
+          onClose();
+        }}
+        style={getOptionStyle(active)}
+      >
+        <Text
+          style={getTextStyle(active)}
+        >
+          {label.toUpperCase()}
+        </Text>
+      </Pressable>
+    );
+  };
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose} height={240}>
+      <View style={styles.content}>
+        {(['low', 'medium', 'high'] as Intensity[]).map(renderOption)}
+      </View>
+    </BottomSheet>
+  );
+};
+
+file: src/components/InteractionIntensityHeader.tsx
+code:
+import React from 'react';
+import { Text, TouchableOpacity } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
+
+type Props = {
+  intensity: 'low' | 'medium' | 'high';
+  onPress: () => void;
+};
+
+const InteractionIntensityHeader: React.FC<Props> = ({
+  intensity,
+  onPress,
+}) => {
+  const { theme } = useTheme();
+
+  return (
+    <TouchableOpacity onPress={onPress}>
+      <Text
+        style={[
+          theme.typography.caption,
+          {
+            color:
+              intensity === 'high'
+                ? theme.colors.accent
+                : theme.colors.secondaryText,
+          },
+        ]}
+      >
+        {intensity.toUpperCase()} ▾
+      </Text>
+    </TouchableOpacity>
+  );
+};
+
+export default InteractionIntensityHeader;
+
+file: src/components/InteractionSaveStatus.tsx
+code:
+import React from 'react';
+import { Text, View } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
+
+type Props = {
+  status: 'idle' | 'saving' | 'saved';
+};
+
+const InteractionSaveStatus: React.FC<Props> = ({ status }) => {
+  const { theme } = useTheme();
+
+  if (status === 'idle') return null;
+
+  return (
+    <View>
+      <Text
+        style={[
+          theme.typography.caption,
+          {
+            color:
+              status === 'saved'
+                ? theme.colors.secondaryText
+                : theme.colors.accent,
+          },
+        ]}
+      >
+        {status === 'saving' ? 'Saving…' : 'Saved'}
+      </Text>
+    </View>
+  );
+};
+
+export default InteractionSaveStatus;
+
+file: src/components/ThemeToggle.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+  },
+  buttonBase: {
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+});
+
+file: src/components/ThemeToggle.tsx
+code:
+import React from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
+import { styles } from './ThemeToggle.styles';
+
+const ThemeToggle = () => {
+  const { mode, setMode, theme } = useTheme();
+
+  const options: Array<'system' | 'light' | 'dark'> = ['system', 'light', 'dark'];
+
+  return (
+    <View style={[styles.row, { marginTop: theme.spacing.lg }]}>
+      {options.map(option => {
+        const isActive = mode === option;
+
+        return (
+          <TouchableOpacity
+            key={option}
+            onPress={() => setMode(option)}
+            style={[styles.buttonBase, {
+              paddingVertical: theme.spacing.sm,
+              paddingHorizontal: theme.spacing.md,
+              marginRight: theme.spacing.sm,
+              borderColor: theme.colors.border,
+              backgroundColor: isActive ? theme.colors.accent : 'transparent',
+            },
+            ]}
+          >
+            <Text
+              style={[
+                theme.typography.caption,
+                {
+                  color: isActive
+                    ? theme.colors.surface
+                    : theme.colors.primaryText,
+                },
+              ]}
+            >
+              {option.toUpperCase()}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+};
+
+export default ThemeToggle;
+
+file: src/db/index.ts
+code:
+import SQLite from 'react-native-sqlite-storage';
+
+SQLite.enablePromise(true);
+
+export const openDatabase = async () => {
+  return SQLite.openDatabase({
+    name: 'relation_memory.db',
+    location: 'default',
+  });
+};
+
+file: src/db/interactionRepo.ts
+code:
+import { Interaction, InteractionIntensity } from '../models/Interaction';
+import { openDatabase } from './index';
+
+const getStartOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+
+export const getInteractionsByPerson = async (
+  personId: string,
+): Promise<Interaction[]> => {
+  const db = await openDatabase();
+
+  const result = await db.executeSql(
+    `
+    SELECT
+      id,
+      person_id,
+      note,
+      intensity,
+      created_at
+    FROM interactions
+    WHERE person_id = ?
+    ORDER BY created_at DESC
+    `,
+    [personId],
+  );
+
+  const rows = result[0].rows;
+  const interactions: Interaction[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows.item(i);
+
+    interactions.push({
+      id: row.id,
+      personId: row.person_id,
+      note: row.note ?? '',
+      intensity: row.intensity ?? 'medium',
+      createdAt: row.created_at,
+    });
+  }
+
+  return interactions;
+};
+
+export const createInteraction = async (interaction: Interaction) => {
+  const db = await openDatabase();
+
+  await db.executeSql(
+    `
+    INSERT INTO interactions (id, person_id, note, intensity, created_at)
+    VALUES (?, ?, ?, ?, ?)
+    `,
+    [
+      interaction.id,
+      interaction.personId,
+      interaction.note,
+      interaction.intensity,
+      interaction.createdAt,
+    ],
+  );
+};
+
+/**
+ * Update existing interaction
+ */
+export const updateInteraction = async (
+  id: string,
+  note: string,
+  intensity: InteractionIntensity,
+) => {
+  const db = await openDatabase();
+
+  await db.executeSql(
+    `
+    UPDATE interactions
+    SET note = ?, intensity = ?
+    WHERE id = ?
+    `,
+    [note, intensity, id],
+  );
+};
+
+/**
+ * Get today's interaction for a person (if exists)
+ */
+export const getTodayInteraction = async (
+  personId: string,
+): Promise<Interaction | null> => {
+  const db = await openDatabase();
+
+  const startOfToday = getStartOfToday();
+
+  const result = await db.executeSql(
+    `
+    SELECT *
+    FROM interactions
+    WHERE person_id = ?
+      AND created_at >= ?
+    LIMIT 1
+    `,
+    [personId, startOfToday],
+  );
+
+  const rows = result[0].rows;
+
+  if (rows.length === 0) return null;
+
+  const row = rows.item(0);
+
+  return {
+    id: row.id,
+    personId: row.person_id,
+    note: row.note ?? '',
+    intensity: row.intensity ?? 'medium',
+    createdAt: row.created_at,
+  };
+};
+
+export const getInteractionById = async (
+  id: string,
+): Promise<Interaction | null> => {
+  const db = await openDatabase();
+
+  const result = await db.executeSql(
+    `SELECT * FROM interactions WHERE id = ? LIMIT 1`,
+    [id],
+  );
+
+  const rows = result[0].rows;
+  if (rows.length === 0) return null;
+
+  const row = rows.item(0);
+
+  return {
+    id: row.id,
+    personId: row.person_id,
+    note: row.note ?? '',
+    intensity: row.intensity ?? 'medium',
+    createdAt: row.created_at,
+  };
+};
+
+file: src/db/schema.ts
+code:
+import { openDatabase } from './index';
+
+export const initDatabase = async () => {
+  const db = await openDatabase();
+
+  await db.executeSql(`
+    CREATE TABLE IF NOT EXISTS persons (
+      id TEXT PRIMARY KEY NOT NULL,
+      nickname TEXT NOT NULL,
+      name TEXT,
+      created_at INTEGER NOT NULL
+    );
+  `);
+
+  await db.executeSql(`
+    CREATE TABLE IF NOT EXISTS interactions (
+      id TEXT PRIMARY KEY NOT NULL,
+      person_id TEXT NOT NULL,
+      note TEXT,
+      intensity TEXT,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (person_id) REFERENCES persons(id)
+    );
+  `);
+};
+
+file: src/models/Interaction.ts
+code:
+export type InteractionIntensity = 'low' | 'medium' | 'high';
+
+export interface Interaction {
+  id: string;
+  personId: string;
+  note: string;
+  intensity: InteractionIntensity;
+  createdAt: number;
+}
+
+file: src/models/Person.ts
+code:
+export interface Person {
+  id: string;
+  nickname: string;
+  name?: string;
+  createdAt: number;
+  lastInteractionAt?: number;
+}
+
+file: src/screens/navigation/AppNavigator.tsx
+code:
+import React from 'react';
+import { NavigationContainer, Theme as NavigationTheme } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import HomeScreen from '../screens/Home/HomeScreen';
+import PersonDetailScreen from '../screens/PersonDetailScreen';
+import { RootStackParamList } from './types';
+import { useTheme } from '../theme/ThemeContext';
+import InteractionDetailScreen from '../screens/InteractionDetailScreen';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const AppNavigator = () => {
+  const { theme } = useTheme();
+
+  const navigationTheme: NavigationTheme = {
+    dark: theme.mode === 'dark',
+    colors: {
+      primary: theme.colors.accent,
+      background: theme.colors.background,
+      card: theme.colors.surface,
+      text: theme.colors.primaryText,
+      border: theme.colors.border,
+      notification: theme.colors.accent,
+    },
+    fonts: {
+      regular: {
+        fontFamily: 'System',
+        fontWeight: '400',
+      },
+      medium: {
+        fontFamily: 'System',
+        fontWeight: '500',
+      },
+      bold: {
+        fontFamily: 'System',
+        fontWeight: '600',
+      },
+      heavy: {
+        fontFamily: 'System',
+        fontWeight: '700',
+      },
+    },
+  };
+
+  return (
+    <NavigationContainer
+      theme={navigationTheme}
+    >
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: {
+            backgroundColor: theme.colors.surface,
+          },
+          headerTitleStyle: {
+            color: theme.colors.primaryText,
+          },
+          headerTintColor: theme.colors.primaryText,
+        }}
+      >
+        <Stack.Screen
+          name="Home"
+          component={HomeScreen}
+          options={{ title: 'People' }}
+        />
+        <Stack.Screen
+          name="PersonDetail"
+          component={PersonDetailScreen}
+          options={({ route }) => ({
+            title: route.params.name,
+          })}
+        />
+        <Stack.Screen
+          name="InteractionDetail"
+          component={InteractionDetailScreen}
+          options={({ route }) => ({
+            title: route.params.personName,
+          })}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+};
+
+export default AppNavigator;
+
+file: src/screens/navigation/types.ts
+code:
+export type RootStackParamList = {
+  Home: undefined;
+  PersonDetail: {
+    personId: string;
+    name: string;
+  };
+  InteractionDetail: {
+    personId: string;
+    personName: string;
+	interactionId?: string;
+  };
+};
+
+file: src/screens/Home/AddPersonModel.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  input: {
+    height: 44,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 15,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 24,
+  },
+  saveButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  saveText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+});
+
+file: src/screens/Home/AddPersonModel.tsx
+code:
+import React, { useState, useEffect } from 'react';
+import { View, Text, TextInput, Pressable } from 'react-native';
+import { BottomSheet } from '../../components/BottomSheet';
+import { useTheme } from '../../theme/ThemeContext';
+import { styles } from './AddPersonModal.styles';
+
+interface AddPersonModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onSave: (person: {
+    nickname: string;
+    name?: string;
+  }) => void;
+}
+
+const AddPersonModal = ({ visible, onClose, onSave }: AddPersonModalProps) => {
+  const { theme } = useTheme();
+
+  const [nickname, setNickname] = useState('');
+  const [name, setName] = useState('');
+
+  // Reset when modal closes
+  useEffect(() => {
+    if (!visible) {
+      setNickname('');
+      setName('');
+    }
+  }, [visible]);
+
+  const isValid = nickname.trim().length > 0;
+
+  const handleSave = () => {
+    if (!isValid) return;
+
+    onSave({
+      nickname: nickname.trim(),
+      name: name.trim() || undefined,
+    });
+
+    onClose();
+  };
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose} height="content">
+      <View style={styles.container}>
+        <Text style={[styles.title, { color: theme.colors.primaryText }]}>
+          Add a person
+        </Text>
+
+        <Text style={[styles.label, { color: theme.colors.secondaryText }]}>
+          Nickname *
+        </Text>
+        <TextInput
+          value={nickname}
+          onChangeText={setNickname}
+          placeholder="How you remember them"
+          placeholderTextColor={theme.colors.secondaryText}
+          style={[
+            styles.input,
+            {
+              color: theme.colors.primaryText,
+              borderColor: theme.colors.border,
+            },
+          ]}
+          autoFocus
+        />
+
+        <Text style={[styles.label, { color: theme.colors.secondaryText }]}>
+          Name (optional)
+        </Text>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder="Full or real name"
+          placeholderTextColor={theme.colors.secondaryText}
+          style={[
+            styles.input,
+            {
+              color: theme.colors.primaryText,
+              borderColor: theme.colors.border,
+            },
+          ]}
+        />
+
+        <View style={styles.actions}>
+          <Pressable onPress={onClose}>
+            <Text style={{ color: theme.colors.secondaryText }}>
+              Cancel
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={handleSave}
+            disabled={!isValid}
+            style={[
+              styles.saveButton,
+              {
+                backgroundColor: isValid
+                  ? theme.colors.accent
+                  : theme.colors.border,
+              },
+            ]}
+          >
+            <Text style={styles.saveText}>
+              Save
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </BottomSheet>
+  );
+};
+
+export default AddPersonModal;
+
+file: src/screens/Home/EmptyState.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const createStyles = (theme: any, compact: boolean) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      paddingHorizontal: 24,
+      paddingTop: compact ? 48 : 72,
+    },
+
+    title: {
+      fontSize: 22,
+      fontWeight: '600',
+      color: theme.colors.primaryText,
+      marginBottom: compact ? 12 : 16,
+    },
+
+    body: {
+      fontSize: 15,
+      lineHeight: 22,
+      color: theme.colors.secondaryText,
+      marginBottom: compact ? 10 : 14,
+    },
+
+    subtle: {
+      fontSize: 14,
+      lineHeight: 20,
+      color: theme.colors.secondaryText,
+      marginTop: compact ? 12 : 18,
+    },
+
+    hint: {
+      marginTop: compact ? 28 : 36,
+      fontSize: 14,
+      color: theme.colors.secondaryText,
+    },
+
+    hintStrong: {
+      fontWeight: '600',
+      color: theme.colors.accent,
+    },
+  });
+
+file: src/screens/Home/EmptyState.tsx
+code:
+import React from 'react';
+import { View, Text, useWindowDimensions } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
+import { createStyles } from './EmptyState.styles';
+
+const EmptyState = () => {
+  const { theme } = useTheme();
+  const { height } = useWindowDimensions();
+
+  // Slightly tighter layout on very small screens
+  const isCompact = height < 640;
+
+  const styles = createStyles(theme, isCompact);
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>
+        No people yet
+      </Text>
+
+      <Text style={styles.body}>
+        This is a private space to remember the people in your life and how
+        often you truly connect with them.
+      </Text>
+
+      <Text style={styles.body}>
+        Each time you meet or talk to someone—face to face or on a call—add a
+        note here. Over time, you’ll see who you’re staying in touch with and
+        who might need a little attention.
+      </Text>
+
+      <Text style={styles.subtle}>
+        Small, consistent interactions build strong relationships. This app
+        helps you notice the gaps—before they grow too wide.
+      </Text>
+
+      <Text style={styles.hint}>
+        Tap <Text style={styles.hintStrong}>+</Text> to add your first person
+      </Text>
+    </View>
+  );
+};
+
+export default EmptyState;
+
+file: src/screens/Home/HomeScreen.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});
+
+file: src/screens/Home/HomeScreen.tsx
+code:
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { View, FlatList } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
+// import ThemeToggle from '../../components/ThemeToggle';
+import PersonCard from '../../components/PersonCard/PersonCard';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
+import AppHeader from '../../components/header/AppHeader';
+import FloatingActionButton from '../../components/fab/FloatingActionButton';
+import EmptyState from './EmptyState';
+import AddPersonModal from './AddPersonModal';
+import { Person } from '../../models/Person';
+import { addPerson, getAllPersons } from '../../db/personRepo';
+import { styles } from './HomeScreen.styles';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+
+const HomeScreen: React.FC<Props> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const [people, setPeople] = useState<Person[]>([]);
+  const [isAddModalVisible, setAddModalVisible] = useState(false);
+
+  const loadPersons = useCallback(async () => {
+    const data = await getAllPersons();
+    setPeople(data);
+  }, []);
+
+  useEffect(() => {
+    loadPersons();
+  }, [loadPersons]);
+
+  const renderHeader = useCallback(
+    () => (
+      <AppHeader
+        title="RelationMemory"
+      />
+    ), []
+  )
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      header: renderHeader,
+    });
+  }, [navigation, renderHeader]);
+
+  const handleAddPerson = async (form: {
+    nickname: string;
+    name?: string;
+  }) => {
+    const newPerson: Person = {
+      id: Date.now().toString(),
+      nickname: form.nickname,
+      name: form.name,
+      createdAt: Date.now(),
+    };
+
+    // 1. Persist to SQLite
+    await addPerson(newPerson);
+
+    // 2. Update UI (optimistic, no reload needed)
+    setPeople(prev => [newPerson, ...prev]);
+
+    // 3. Close modal
+    setAddModalVisible(false);
+  };
+
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.colors.background, padding: theme.spacing.md }]}>
+      {people.length === 0 ? (
+        <EmptyState />
+      ) : (
+        <FlatList
+          data={people}
+          renderItem={({ item }) => (
+            <PersonCard person={item} onPress={() =>
+              navigation.navigate('PersonDetail', {
+                personId: item.id,
+                name: item.nickname,
+              })
+            }
+              onAddInteraction={() =>
+                navigation.navigate('InteractionDetail', {
+                  personId: item.id,
+                  personName: item.nickname,
+                })
+              }
+            />
+          )}
+        />
+      )}
+      {/* <ThemeToggle /> */}
+      <FloatingActionButton
+        onPress={() => {
+          console.log('Add new person');
+          setAddModalVisible(true);
+        }}
+      />
+
+      <AddPersonModal
+        visible={isAddModalVisible}
+        onClose={() => setAddModalVisible(false)}
+        onSave={handleAddPerson}
+      />
+    </View>
+  );
+}
+
+export default HomeScreen;
+
+file: src/screens/PersonDetail/InteractionsEmptyState.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const createStyles = (theme: any, compact: boolean) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      paddingHorizontal: 24,
+      paddingTop: compact ? 48 : 72,
+    },
+
+    title: {
+      ...theme.typography.title,
+      color: theme.colors.primaryText,
+      marginBottom: compact ? 12 : 16,
+    },
+
+    body: {
+      ...theme.typography.body,
+      color: theme.colors.secondaryText,
+      marginBottom: compact ? 12 : 16,
+      lineHeight: 22,
+    },
+
+    subtle: {
+      ...theme.typography.caption,
+      color: theme.colors.secondaryText,
+      marginTop: compact ? 12 : 20,
+    },
+
+    hint: {
+      ...theme.typography.caption,
+      marginTop: compact ? 24 : 36,
+      color: theme.colors.secondaryText,
+    },
+
+    hintStrong: {
+      fontWeight: '600',
+      color: theme.colors.accent,
+    },
+  });
+
+file: src/screens/PersonDetail/InteractionsEmptyState.tsx
+code:
+import React from 'react';
+import { View, Text, useWindowDimensions } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
+import { createStyles } from './InteractionsEmptyState.styles';
+
+const InteractionsEmptyState = () => {
+  const { theme } = useTheme();
+  const { height } = useWindowDimensions();
+
+  const compact = height < 640;
+  const styles = createStyles(theme, compact);
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>
+        No interactions yet
+      </Text>
+
+      <Text style={styles.body}>
+        An interaction is a short note about a real conversation or meeting you
+        had with this person.
+      </Text>
+
+      <Text style={styles.body}>
+        You usually add one interaction per day. If you open it again today,
+        you’ll continue updating the same entry.
+      </Text>
+
+      <Text style={styles.subtle}>
+        Over time, these daily notes help you notice how often you truly connect.
+      </Text>
+
+      <Text style={styles.hint}>
+        Tap <Text style={styles.hintStrong}>+</Text> to add today’s interaction
+      </Text>
+    </View>
+  );
+};
+
+export default InteractionsEmptyState;
+
+file: src/screens/InteractionDetailScreen.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  textInput: {
+    flex: 1,
+    textAlignVertical: 'top',
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+});
+
+file: src/screens/InteractionDetailScreen.tsx
+code:
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { View, TextInput } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/types';
+import { useTheme } from '../theme/ThemeContext';
+import { styles } from './InteractionDetailScreen.styles';
+import InteractionIntensityHeader from '../components/InteractionIntensityHeader';
+import { IntensitySheet } from '../components/IntensitySheet';
+import AppHeader from '../components/header/AppHeader';
+import BackButton from '../components/header/BackButton';
+import { createInteraction, getInteractionById, getTodayInteraction, updateInteraction } from '../db/interactionRepo';
+import { InteractionIntensity } from '../models/Interaction';
+import InteractionSaveStatus from '../components/InteractionSaveStatus';
+
+type Props = NativeStackScreenProps<
+  RootStackParamList,
+  'InteractionDetail'
+>;
+
+const InteractionDetailScreen: React.FC<Props> = ({ route, navigation }) => {
+  const { theme } = useTheme();
+  const { personId, personName, interactionId: routeInteractionId } = route.params;
+  console.log('personId: ', personId);
+  console.log('personName: ', personName);
+  const [interactionId, setInteractionId] = useState<string | null>(null);
+
+  const [note, setNote] = useState('');
+  const [intensity, setIntensity] = useState<InteractionIntensity>('medium');
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+
+  useEffect(() => {
+    console.log('running 1st useEffect');
+    const loadInteraction = async () => {
+      // MODE B: Open specific interaction
+      if (routeInteractionId) {
+        const existing = await getInteractionById(routeInteractionId);
+        if (existing) {
+          setInteractionId(existing.id);
+          setNote(existing.note);
+          setIntensity(existing.intensity);
+        }
+        return;
+      }
+
+      // MODE A: Daily interaction
+      const today = await getTodayInteraction(personId);
+      console.log('today: ', today);
+      if (today) {
+        setInteractionId(today.id);
+        setNote(today.note);
+        setIntensity(today.intensity);
+      } else {
+        const newId = Date.now().toString();
+        const now = Date.now();
+
+        await createInteraction({
+          id: newId,
+          personId,
+          note: '',
+          intensity: 'medium',
+          createdAt: now,
+        });
+
+        setInteractionId(newId);
+        setNote('');
+        setIntensity('medium');
+      }
+    };
+
+    loadInteraction();
+  }, [personId, routeInteractionId]);
+
+  // 🔁 Auto-save (debounced)
+  useEffect(() => {
+    console.log('running 2nd useEffect');
+    if (!interactionId) return;
+
+    if (saveTimeout.current) {
+      clearTimeout(saveTimeout.current);
+    }
+
+    setSaveStatus('saving');
+
+    saveTimeout.current = setTimeout(() => {
+      updateInteraction(interactionId, note, intensity)
+        .then(() => setSaveStatus('saved'))
+        .catch(console.error);
+    }, 800);
+
+    return () => {
+      if (saveTimeout.current) {
+        clearTimeout(saveTimeout.current);
+      }
+    };
+  }, [note, intensity, interactionId]);
+
+  const openIntensitySelector = useCallback(() => {
+    console.log('Header pressed');
+    setSheetVisible(true);
+  }, []);
+
+  const renderHeader = useCallback(
+    () => (
+      <AppHeader
+        title={personName}
+        left={<BackButton />}
+        right={
+          <View style={styles.headerRight}>
+            <InteractionSaveStatus status={saveStatus} />
+            <InteractionIntensityHeader
+              intensity={intensity}
+              onPress={openIntensitySelector}
+            />
+          </View>
+        }
+      />
+    ), [personName, intensity, saveStatus, openIntensitySelector]
+  )
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      header: renderHeader,
+    });
+  }, [navigation, renderHeader]);
+
+  return (
+    <>
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: theme.colors.background,
+            padding: theme.spacing.md,
+          },
+        ]}
+      >
+        {/* Editable note */}
+        <TextInput
+          value={note}
+          onChangeText={setNote}
+          multiline
+          autoFocus
+          placeholder="Write what you remember from this interaction..."
+          placeholderTextColor={theme.colors.secondaryText}
+          style={[
+            styles.textInput,
+            {
+              color: theme.colors.primaryText,
+              fontSize: theme.typography.body.fontSize,
+              lineHeight: theme.typography.body.lineHeight,
+            },
+          ]}
+        />
+      </View>
+
+      <IntensitySheet
+        visible={sheetVisible}
+        value={intensity}
+        onSelect={setIntensity}
+        onClose={() => setSheetVisible(false)}
+      />
+    </>
+  );
+};
+
+export default InteractionDetailScreen;
+
+file: src/screens/PersonDetailScreen.styles.ts
+code:
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});
+
+file: src/screens/PersonDetailScreen.tsx
+code:
+import React, { useCallback, useLayoutEffect, useState } from 'react';
+import { View, FlatList } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/types';
+import { useTheme } from '../theme/ThemeContext';
+import InteractionItem from '../components/InteractionItem/InteractionItem';
+import AppHeader from '../components/header/AppHeader';
+import BackButton from '../components/header/BackButton';
+import { getInteractionsByPerson, getTodayInteraction } from '../db/interactionRepo';
+import { Interaction } from '../models/Interaction';
+import InteractionsEmptyState from './PersonDetail/InteractionsEmptyState';
+import FloatingActionButton from '../components/fab/FloatingActionButton';
+import { useFocusEffect } from '@react-navigation/native';
+import { styles } from './PersonDetailScreen.styles';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'PersonDetail'>;
+
+const PersonDetailScreen: React.FC<Props> = ({ navigation, route }) => {
+  const { theme } = useTheme();
+  const { personId, name } = route.params;
+  console.log('PDS personId: ', personId);
+  console.log('PDS name: ', name);
+
+  const [interactions, setInteractions] = useState<Interaction[]>([]);
+
+  const loadInteractions = useCallback(async () => {
+    const data = await getInteractionsByPerson(personId);
+    console.log('data: ', data);
+    setInteractions(data);
+  }, [personId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadInteractions();
+    }, [loadInteractions])
+  );
+
+  const renderHeader = useCallback(
+    () => (
+      <AppHeader
+        title={name}
+        left={<BackButton />}
+      />
+    ), [name]
+  )
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      header: renderHeader,
+    });
+  }, [navigation, renderHeader]);
+
+  const handleAddInteraction = async () => {
+    const todayInteraction = await getTodayInteraction(personId);
+
+    if (todayInteraction) {
+      console.log('todayInteraction present');
+      navigation.navigate('InteractionDetail', {
+        personId: personId,
+        personName: name,
+        interactionId: todayInteraction.id,
+      });
+    } else {
+      console.log('todayInteraction not present');
+
+      navigation.navigate('InteractionDetail', {
+        personId: personId,
+        personName: name,
+      });
+    }
+  };
+
+  return (
+    <View
+      style={[styles.container, {
+        backgroundColor: theme.colors.background,
+        padding: theme.spacing.md,
+      }]}
+    >
+      {interactions.length === 0 ? (
+        <InteractionsEmptyState />
+      ) : (
+        <FlatList
+          data={interactions}
+          keyExtractor={item => item.id}
+          contentContainerStyle={{ marginTop: theme.spacing.md }}
+          renderItem={({ item }) => (
+            <InteractionItem
+              interaction={item}
+              onPress={() =>
+                navigation.navigate('InteractionDetail', {
+                  personId,
+                  personName: name,
+                  interactionId: item.id,
+                })
+              }
+            />
+          )}
+        />
+      )}
+
+      <FloatingActionButton
+        icon="edit-note"
+        onPress={handleAddInteraction}
+      />
+
+    </View>
+  );
+};
+
+export default PersonDetailScreen;
+
+file: src/theme/darkTheme.ts
+code:
+import { spacing } from './spacing';
+import { typography } from './typography';
+import { Theme } from './types';
+
+export const darkTheme: Theme = {
+  mode: 'dark' as const,
+  colors: {
+    background: '#0F172A',
+    surface: '#1E293B',
+    primaryText: '#F8FAFC',
+    secondaryText: '#94A3B8',
+    border: '#334155',
+    accent: '#38BDF8',
+  },
+  spacing,
+  typography,
+};
+
+file: src/theme/lightTheme.ts
+code:
+import { spacing } from './spacing';
+import { typography } from './typography';
+import { Theme } from './types';
+
+export const lightTheme: Theme = {
+  mode: 'light' as const,
+  colors: {
+    background: '#F8FAFC',
+    surface: '#FFFFFF',
+    primaryText: '#0F172A',
+    secondaryText: '#475569',
+    border: '#E2E8F0',
+    accent: '#2563EB',
+  },
+  spacing,
+  typography,
+};
+
+file: src/theme/spacing.ts
+code:
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+};
+
+file: src/theme/ThemeContext.tsx
+code:
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useColorScheme } from 'react-native';
+import { lightTheme } from './lightTheme';
+import { darkTheme } from './darkTheme';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Theme } from './types';
+
+type ThemePreference = 'light' | 'dark' | 'system';
+
+type ThemeContextType = {
+  theme: Theme;
+  mode: ThemePreference;
+  setMode: (mode: ThemePreference) => void;
+};
+
+const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+
+export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const systemScheme = useColorScheme();
+  const [mode, setMode] = useState<ThemePreference>('system');
+
+  useEffect(() => {
+    AsyncStorage.getItem('themeMode').then(saved => {
+      if (saved === 'light' || saved === 'dark' || saved === 'system') {
+        setMode(saved);
+      }
+    });
+  }, []);
+
+  const setThemeMode = (newMode: ThemePreference) => {
+    setMode(newMode);
+    AsyncStorage.setItem('themeMode', newMode);
+  };
+
+  const resolvedTheme: Theme =
+    mode === 'system'
+      ? systemScheme === 'dark'
+        ? darkTheme
+        : lightTheme
+      : mode === 'dark'
+        ? darkTheme
+        : lightTheme;
+
+  return (
+    <ThemeContext.Provider value={{ theme: resolvedTheme, mode, setMode: setThemeMode }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+};
+
+export const useTheme = (): ThemeContextType => {
+  const context = useContext(ThemeContext);
+  if (!context) throw new Error('useTheme must be used inside ThemeProvider');
+  return context;
+};
+
+file: src/theme/types.ts
+code:
+export type ThemeMode = 'light' | 'dark';
+
+export type Theme = {
+  mode: ThemeMode;
+  colors: {
+    background: string;
+    surface: string;
+    primaryText: string;
+    secondaryText: string;
+    border: string;
+    accent: string;
+  };
+  spacing: {
+    xs: number;
+    sm: number;
+    md: number;
+    lg: number;
+    xl: number;
+  };
+  typography: {
+    title: {
+      fontSize: number;
+      fontWeight: '400' | '500' | '600' | '700';
+      lineHeight: number;
+    };
+    body: {
+      fontSize: number;
+      fontWeight: '400' | '500';
+      lineHeight: number;
+    };
+    caption: {
+      fontSize: number;
+      fontWeight: '400';
+      lineHeight: number;
+    };
+  };
+};
+
+file: src/theme/typography.ts
+code:
+export const typography = {
+  title: {
+    fontSize: 22,
+    fontWeight: '600' as const,
+    lineHeight: 28,
+  },
+  body: {
+    fontSize: 16,
+    fontWeight: '400' as const,
+    lineHeight: 22,
+  },
+  caption: {
+    fontSize: 13,
+    fontWeight: '400' as const,
+    lineHeight: 18,
+  },
+};
+
+file: src/types/react-native-sqlite-storage.d.ts
+code:
+declare module 'react-native-sqlite-storage';
